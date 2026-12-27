@@ -158,6 +158,7 @@ BudgetState = Budget + {
 - `scope` `user`, `team` or `org`; `subject_id` is the user or team id (`null` for `org`).
 - `per_member`: for team and org budgets, `true` gives each member the limit, `false` pools it.
 - `metric` `usd` or `tokens`. `warn_pct` `null` uses the organization default. `hard: false` only warns.
+- `pct` is rounded to one decimal, but stays at 99.9 or less until the limit is reached. `state` is decided on the exact amounts.
 
 | Method | Path | Result |
 |---|---|---|

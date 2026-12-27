@@ -1,6 +1,6 @@
 // Policy engine: budgets (user / team / org, USD or tokens, day / week / month), model rules, pause.
 import { windowRange, PERIODS, fmtReset } from '../shared/windows.js';
-import { microsToUsd, formatAmount, formatUsd } from '../shared/money.js';
+import { microsToUsd, usdToMicros, formatAmount, formatUsd } from '../shared/money.js';
 import { modelAllowed } from '../shared/models.js';
 
 const PERIOD_WORD = { day: 'day', week: 'week', month: 'month' };
@@ -73,11 +73,16 @@ export function budgetState(ctx, b, user, teamName, audience = 'admin') {
   else if (b.scope === 'team') scope = { teamId: b.subject_id };
   else scope = { org: true };
   const u = ctx.sum(scope, w.start.getTime());
-  const used = b.metric === 'usd' ? microsToUsd(u.usd_micros) : u.input + u.output + u.cache_read + u.cache_creation;
-  const pct = b.limit > 0 ? Math.round((used / b.limit) * 1000) / 10 : (used > 0 ? 100 : 0);
+  const tokens = u.input + u.output + u.cache_read + u.cache_creation;
+  const used = b.metric === 'usd' ? microsToUsd(u.usd_micros) : tokens;
+  // Compare whole micro-USD or tokens, not the rounded percentage: 99.95% is not the limit yet.
+  const [have, limit] = b.metric === 'usd' ? [u.usd_micros, usdToMicros(b.limit)] : [tokens, b.limit];
+  const reached = have > 0 && have >= limit;
+  let pct = b.limit > 0 ? Math.round((used / b.limit) * 1000) / 10 : (used > 0 ? 100 : 0);
+  if (!reached) pct = Math.min(pct, 99.9);
   let state = 'ok';
-  if (pct >= 100 && b.hard) state = 'block';
-  else if (pct >= warnPct) state = 'warn';
+  if (reached && b.hard) state = 'block';
+  else if (have > 0 && have * 100 >= warnPct * limit) state = 'warn';
   return {
     ...b, used: b.metric === 'usd' ? Math.round(used * 1e6) / 1e6 : used, pct, state,
     effective_warn_pct: warnPct,
