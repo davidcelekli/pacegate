@@ -80,6 +80,7 @@ export default function register(r, ctx) {
     }
     if (patch.server_url) patch.server_url = patch.server_url.replace(/\/+$/, '');
     const s = db.updateSettings(patch);
+    if ('warn_pct' in patch) for (const b of db.all('SELECT * FROM budgets WHERE warn_pct IS NULL')) ctx.alerts.rearm(budgetRow(b));
     audit(ctx, req, admin, 'settings.update', null, { keys: Object.keys(v) });
     live.broadcast('settings', {});
     return s;
@@ -153,6 +154,7 @@ export default function register(r, ctx) {
     const r2 = db.run('INSERT INTO budgets(scope, subject_id, per_member, metric, period, limit_value, warn_pct, hard, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
       v.scope, subject, v.scope === 'user' ? 1 : (v.per_member ? 1 : 0), v.metric, v.period, v.limit, v.warn_pct, v.hard ? 1 : 0, new Date().toISOString());
     const b = budgetRow(getBudget(Number(r2.lastInsertRowid)));
+    ctx.alerts.forgetBudget(b.id);
     audit(ctx, req, admin, 'budget.create', b.id, b);
     notifyBudget(b);
     return b;
@@ -168,6 +170,7 @@ export default function register(r, ctx) {
       scope, subject, scope === 'user' ? 1 : ((v.per_member ?? !!cur.per_member) ? 1 : 0), v.metric ?? cur.metric, v.period ?? cur.period,
       v.limit ?? cur.limit_value, 'warn_pct' in v ? v.warn_pct : cur.warn_pct, (v.hard ?? !!cur.hard) ? 1 : 0, id);
     const b = budgetRow(getBudget(id));
+    ctx.alerts.rearm(b);
     audit(ctx, req, admin, 'budget.update', id, v);
     notifyBudget(b);
     return b;

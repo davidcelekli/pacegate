@@ -105,7 +105,7 @@ Pacegate: your Claude Code access is paused by your admin. Message: Back on Mond
 | Runaway session: amount | $20 | A single session spending more than this (estimated)... |
 | Runaway session: minutes | 30 | ...within this many minutes triggers a `runaway` alert. 0 turns it off. |
 
-- Each budget alert fires once per developer, budget and window.
+- Each budget alert fires once per developer, budget and window. If a change to the budget (such as a higher limit) takes a developer back below the warning line or below 100%, that alert can fire again in the same window.
 - Webhook calls time out after 5 seconds and don't follow redirects. Failures appear in the activity feed as "Alert failed".
 - Use **Send test** on the Alerts page to check a webhook.
 

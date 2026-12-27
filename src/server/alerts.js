@@ -1,5 +1,7 @@
-// Activity log + alert fan-out (SSE + webhooks). Budget crossings fire once per user+budget+window+level.
+// Activity log + alert fan-out (SSE + webhooks). Budget crossings fire once per user+budget+window+level, and again
+// when a change to the budget took the user back below that level.
 import { formatUsd, formatAmount, formatTokens } from '../shared/money.js';
+import { UsageCtx, evaluateUser, loadUser } from './policy.js';
 
 const WEBHOOK_EVENTS = new Set(['warn', 'block', 'pause', 'runaway']);
 
@@ -21,6 +23,26 @@ export class Alerts {
   once(key) {
     const r = this.db.run('INSERT OR IGNORE INTO alert_keys(key, ts) VALUES (?, ?)', key, Date.now());
     return r.changes > 0;
+  }
+
+  /** After a budget changed: forget the current window's alerts for levels a user is no longer at, so the next crossing alerts. */
+  rearm(budget) {
+    const ctx = new UsageCtx(this.db);
+    const start = ctx.windows[budget.period].start.toISOString();
+    const keys = this.db.all('SELECT key FROM alert_keys WHERE key LIKE ? OR key LIKE ?', `warn:${budget.id}:%:${start}`, `block:${budget.id}:%:${start}`);
+    for (const { key } of keys) {
+      const [level, , userId] = key.split(':');
+      const user = loadUser(this.db, Number(userId));
+      const b = user && evaluateUser(ctx, user).budgets.find((x) => x.id === budget.id);
+      // 100% counts as reached for a soft budget too, so switching "hard" off and on doesn't repeat the alert.
+      const still = b && (level === 'block' ? b.pct >= 100 : b.state !== 'ok');
+      if (!still) this.db.run('DELETE FROM alert_keys WHERE key = ?', key);
+    }
+  }
+
+  /** SQLite gives a new budget the id of a deleted one when that was the highest: drop the old budget's alerts. */
+  forgetBudget(id) {
+    this.db.run('DELETE FROM alert_keys WHERE key LIKE ? OR key LIKE ?', `warn:${id}:%`, `block:${id}:%`);
   }
 
   budgetCrossings(user, evalRes) {

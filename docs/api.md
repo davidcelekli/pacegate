@@ -214,7 +214,7 @@ Device = {
 - `query_source`: `main`, `subagent`, or a side call such as `compact`.
 - `price_source`: `builtin`, `custom` or `unknown` (a model not in the table, priced at the highest known rate).
 - `duration_ms` is always `null` (transcripts don't record it).
-- `Activity = {"id", "ts", "type", "user_id", "user_name", "message", "details"}`, where `type` is one of `block`, `warn`, `pause`, `resume`, `enroll`, `revoke`, `model_denied`, `runaway`, `alert_failed`. A `warn` row is written once per developer, budget and window, either when usage crosses the warning threshold or when a hook decision first returns a warning (for example after an admin lowered a limit); the two paths share one key, so there are never duplicates.
+- `Activity = {"id", "ts", "type", "user_id", "user_name", "message", "details"}`, where `type` is one of `block`, `warn`, `pause`, `resume`, `enroll`, `revoke`, `model_denied`, `runaway`, `alert_failed`. A `warn` row is written once per developer, budget and window, either when usage crosses the warning threshold or when a hook decision first returns a warning (for example after an admin lowered a limit); the two paths share one key, so there are never duplicates. If a change to the budget takes the developer back below the threshold, the next crossing writes a new row.
 - `GET /api/usage/extras` is kept for compatibility and always returns an empty list.
 
 ## Audit and export
@@ -231,7 +231,7 @@ Every export is recorded in the audit log.
 ## Alerts
 
 - `POST /api/alerts/test` with `{"webhook_id"}` → `{"ok": true, "status": 200}` or `{"ok": false, "error": "..."}`.
-- Alerts fire once per developer, budget and window. Their history is in `/api/activity`.
+- Budget alerts fire once per developer, budget and window, and again if a change to the budget (such as a higher limit) took the developer back below that level. Their history is in `/api/activity`.
 - Payloads: [configuration.md](configuration.md#alerts).
 
 ## Live feed
