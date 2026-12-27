@@ -17,8 +17,8 @@ const M = {
   opus: 'claude-opus-5-5',
   sonnet: 'claude-sonnet-5-5',
   haiku: 'claude-haiku-5-5',
-  // Not in the price table on purpose: shows how unknown models are flagged and priced at the highest known rate.
-  unknown: 'claude-sonnet-5-6',
+  // An invented model, so it is never in the price table: shows how unknown models are flagged and priced at the highest known rate.
+  unknown: 'claude-nova-1',
 };
 const PROJECTS = ['api-gateway', 'mobile-app', 'billing-service', 'design-system', 'infra', 'search'];
 

@@ -21,6 +21,10 @@ test('model ids map to the right price row (longest version, no fallback to an o
   assert.equal(k('claude-opus-5-5[1m]'), 'opus-5.5');
   assert.equal(k('claude-fable-5-2'), 'fable-5.2');
   assert.equal(k('claude-opus-5'), 'opus-5');
+  assert.equal(k('claude-opus-5-6'), 'opus-5.6');
+  assert.equal(k('global.anthropic.claude-opus-5-6'), 'opus-5.6');
+  assert.equal(k('claude-sonnet-5-6[1m]'), 'sonnet-5.6');
+  assert.equal(k('claude-opus-5-7'), null, 'a newer minor is unknown until it is listed');
   assert.equal(k('claude-opus-4-9'), null, 'unlisted minor is unknown, not opus-4');
   assert.equal(k('claude-3-5-sonnet-20241022'), null);
   assert.equal(k('<synthetic>'), null);
@@ -33,6 +37,18 @@ test('built-in prices: input, output, cache read, 5m and 1h cache writes', () =>
   assert.equal(estimateCost('claude-opus-5-5', { cache_read: M }).micros, 0.2 * M, 'Opus 5.5 cache hits are 0.05x');
   assert.equal(estimateCost('claude-opus-4-1', { output: M }).micros, 75 * M);
   assert.equal(estimateCost('claude-haiku-4-5', { input: 1200, output: 7, cache_read: 300, cache_creation: 50 }).micros, 1328, 'matches Claude Code cost_usd 0.0013275');
+});
+
+test('Opus 5.6 and Sonnet 5.6: every column at the list price, fast mode, US inference', () => {
+  const usd = (model, t) => estimateCost(model, t).micros / M;
+  // [input, 5m cache write, 1h cache write, cache read, output] per million tokens
+  const columns = (model, extra = {}) => [{ input: M }, { cache_creation: M }, { cache_creation: M, cache_creation_1h: M }, { cache_read: M }, { output: M }]
+    .map((t) => usd(model, { ...t, ...extra }));
+  assert.deepEqual(columns('claude-opus-5-6'), [4, 5, 8, 0.2, 20]);
+  assert.deepEqual(columns('claude-sonnet-5-6'), [2, 2.5, 4, 0.1, 10]);
+  assert.deepEqual(columns('claude-opus-5-6', { speed: 'fast' }), [8, 10, 16, 0.4, 40]);
+  assert.equal(usd('claude-opus-5-6', { input: M, inference_geo: 'us' }), 4.4);
+  assert.equal(usd('claude-sonnet-5-6', { input: M, inference_geo: 'us' }), 2.2);
 });
 
 test('Haiku 5.5 long prompts, fast mode, US inference, web search', () => {

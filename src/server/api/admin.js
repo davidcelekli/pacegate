@@ -48,7 +48,7 @@ export default function register(r, ctx) {
   r.get('/api/settings', () => db.settings());
   // Built-in price table used when settings.pricing has no matching key (USD per million tokens).
   r.get('/api/pricing', () => ({
-    source: 'https://platform.claude.com/docs/en/about-claude/pricing', checked: '2026-12-12',
+    source: 'https://platform.claude.com/docs/en/about-claude/pricing', checked: '2026-12-27',
     models: BUILTIN_PRICES, fast_mode: FAST_PRICES, unknown_model: UNKNOWN_MODEL_PRICE,
     web_search_usd_each: WEB_SEARCH_USD, us_inference_geo_multiplier: US_GEO_MULTIPLIER,
     custom: db.settings().pricing,

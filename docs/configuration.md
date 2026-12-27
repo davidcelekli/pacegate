@@ -133,7 +133,7 @@ All alerts and blocks also appear in the dashboard's activity feed.
 
 **Dashboard: Settings → Pricing** (API settings field `pricing`; built-in table at `GET /api/pricing`)
 
-Dollar amounts are **estimates**: token counts multiplied by a built-in table of Anthropic list prices, in USD per million tokens. The table was checked against Anthropic's pricing page on 12 Dec 2026. It covers:
+Dollar amounts are **estimates**: token counts multiplied by a built-in table of Anthropic list prices, in USD per million tokens. The table was checked against Anthropic's pricing page on 27 Dec 2026. It covers:
 
 - input, cache writes (5-minute and 1-hour), cache reads and output, per model;
 - the higher Haiku 5.5 rate for prompts over 100k tokens;

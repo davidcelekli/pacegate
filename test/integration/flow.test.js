@@ -101,6 +101,22 @@ test('usage endpoint: auth, validation, partial counts update, unknown and custo
   assert.deepEqual((await admin.get('/api/usage/extras')).json.items, [], 'deprecated, always empty');
 });
 
+test('Opus 5.6 and Sonnet 5.6 count at their list price against a hard budget; an unknown model still counts at the highest', async () => {
+  // The same day for each: 100k input, 2M cache read, 40k output tokens, hard budget $7 a day.
+  const day = { input: 100_000, cache_read_tokens: 2_000_000, output: 40_000 };
+  for (const [model, micros, source, decision] of [
+    ['claude-opus-5-6', 1_600_000, 'builtin', 'allow'], // 0.40 + 0.40 + 0.80
+    ['claude-sonnet-5-6', 800_000, 'builtin', 'allow'], // 0.20 + 0.20 + 0.40
+    ['claude-nova-1', 7_500_000, 'unknown', 'block'], // 1.50 + 3.00 + 3.00
+  ]) {
+    const d = await enrolledUser(app, admin, { name: `Day on ${model}`, budget: { metric: 'usd', period: 'day', limit: 7, hard: true } });
+    await postUsage(app, d.token, usageRecord({ model, ...day }));
+    const row = app.db.get('SELECT usd_micros, price_source FROM requests WHERE user_id = ?', d.userId);
+    const r = await decide(d.token, { event: 'prompt' });
+    assert.deepEqual([model, row.usd_micros, row.price_source, r.json.decision], [model, micros, source, decision]);
+  }
+});
+
 test('decide: allow -> warn -> block, pause, tool decisions, model rules', async () => {
   const d = await enrolledUser(app, admin, { name: 'Budgeted', budget: { metric: 'usd', period: 'day', limit: 10 } });
   let r = await decide(d.token, { event: 'prompt', session_id: 's1' });

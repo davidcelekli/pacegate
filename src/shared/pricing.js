@@ -1,7 +1,7 @@
 // Estimated cost of one Claude API response from its token counts.
 //
 // Built-in list prices, USD per million tokens, from Anthropic's pricing page
-// https://platform.claude.com/docs/en/about-claude/pricing (checked 12 Dec 2026).
+// https://platform.claude.com/docs/en/about-claude/pricing (checked 27 Dec 2026).
 // Columns: input, 5-minute cache write, 1-hour cache write, cache read (hit), output.
 // These are Claude API (first-party) list prices. Bedrock / Google Cloud set their own prices;
 // admins can override any model with settings.pricing (custom pricing wins).
@@ -17,6 +17,7 @@ export const BUILTIN_PRICES = {
   'mythos-5.1': P(10, 12.5, 20, 0.25, 50),
   'fable-5': P(10, 12.5, 20, 1, 50),
   'mythos-5': P(10, 12.5, 20, 1, 50),
+  'opus-5.6': P(4, 5, 8, 0.2, 20),
   'opus-5.5': P(4, 5, 8, 0.2, 20),
   'opus-5': P(5, 6.25, 10, 0.5, 25),
   'opus-4.8': P(5, 6.25, 10, 0.5, 25),
@@ -25,6 +26,7 @@ export const BUILTIN_PRICES = {
   'opus-4.5': P(5, 6.25, 10, 0.5, 25),
   'opus-4.1': P(15, 18.75, 30, 1.5, 75),
   'opus-4': P(15, 18.75, 30, 1.5, 75),
+  'sonnet-5.6': P(2, 2.5, 4, 0.1, 10),
   'sonnet-5.5': P(2, 2.5, 4, 0.1, 10),
   'sonnet-5': P(2, 2.5, 4, 0.2, 10),
   'sonnet-4.6': P(3, 3.75, 6, 0.3, 15),
@@ -39,6 +41,7 @@ export const BUILTIN_PRICES = {
 export const FAST_PRICES = {
   'fable-5.2': { input: 16, output: 80 },
   'mythos-5.2': { input: 16, output: 80 },
+  'opus-5.6': { input: 8, output: 40 }, // listed for Claude on Google Cloud (Anthropic managed) only
   'opus-5.5': { input: 8, output: 40 },
   'opus-5': { input: 10, output: 50 },
 };
