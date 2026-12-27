@@ -1,6 +1,6 @@
 // Policy engine: budgets (user / team / org, USD or tokens, day / week / month), model rules, pause.
 import { windowRange, PERIODS, fmtReset } from '../shared/windows.js';
-import { microsToUsd, usdToMicros, formatAmount, formatUsd } from '../shared/money.js';
+import { microsToUsd, usdToMicros, formatAmount, formatUsd, wholePct } from '../shared/money.js';
 import { modelAllowed } from '../shared/models.js';
 
 const PERIOD_WORD = { day: 'day', week: 'week', month: 'month' };
@@ -141,7 +141,7 @@ export function statusLine(evalRes, usage, status) {
   else parts.push(`${formatUsd(usage.day.usd)} today`);
   for (const p of ['week', 'month']) {
     const b = evalRes.budgets.find((x) => x.period === p);
-    if (b) parts.push(`${Math.round(b.pct)}% ${p}`);
+    if (b) parts.push(`${wholePct(b.pct)}% ${p}`);
   }
   return parts.join(' · ') + ' (est.)';
 }
@@ -190,7 +190,7 @@ export function decide(db, deviceRow, body, now = new Date()) {
       activity = { type: 'block', message: `${PERIOD_ADJ[blocking.period]} budget reached: ${amountPair(blocking)}`, details: { budget_id: blocking.id, event } };
     } else if (warning) {
       decision = 'warn';
-      reason = `Pacegate: ${Math.round(warning.pct)}% of ${warning.label.replace(/^Your budget · /, 'your ')} used (${amountPair(warning)} estimated).`;
+      reason = `Pacegate: ${wholePct(warning.pct)}% of ${warning.label.replace(/^Your budget · /, 'your ')} used (${amountPair(warning)} estimated).`;
     }
   }
 

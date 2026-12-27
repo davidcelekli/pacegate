@@ -1,6 +1,6 @@
 // Activity log + alert fan-out (SSE + webhooks). Budget crossings fire once per user+budget+window+level, and again
 // when a change to the budget took the user back below that level.
-import { formatUsd, formatAmount, formatTokens } from '../shared/money.js';
+import { formatUsd, formatAmount, formatTokens, wholePct } from '../shared/money.js';
 import { UsageCtx, evaluateUser, loadUser } from './policy.js';
 
 const WEBHOOK_EVENTS = new Set(['warn', 'block', 'pause', 'runaway']);
@@ -53,7 +53,7 @@ export class Alerts {
       const amount = b.metric === 'usd' ? `${formatUsd(b.used)} / ${formatUsd(b.limit)} estimated` : `${formatTokens(b.used)} / ${formatAmount('tokens', b.limit)}`;
       const msg = level === 'block'
         ? `${user.name} reached 100% of ${b.label} (${amount})`
-        : `${user.name} is at ${Math.round(b.pct)}% of ${b.label} (${amount})`;
+        : `${user.name} is at ${wholePct(b.pct)}% of ${b.label} (${amount})`;
       this.activity(level === 'block' ? 'block' : 'warn', user, msg, { budget_id: b.id, pct: b.pct, hard: b.hard }, b);
     }
   }

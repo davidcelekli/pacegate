@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { UNKNOWN_PRICE_HINT, ago, dateTime, metricShort, modelName, timeOnly, tokens, until, usd, windowElapsed } from '../lib/format'
+import { UNKNOWN_PRICE_HINT, ago, dateTime, metricShort, modelName, timeOnly, tokens, until, usd, wholePct, windowElapsed } from '../lib/format'
 import { useLiveItems, type LiveItem } from '../lib/live'
 import type { Activity, ActivityType, BudgetState } from '../lib/types'
 import { href } from '../lib/router'
@@ -31,7 +31,7 @@ export function BudgetMeter({ b, now = Date.now(), compact }: { b: BudgetState; 
         <span className="num shrink-0">
           <span className={cx('font-medium', b.state === 'ok' ? 'text-ink' : tone)}>{metricShort(b.metric, b.used)}</span>
           {!compact && <span className="text-ink-3"> / {metricShort(b.metric, b.limit)}</span>}
-          {compact && <span className="text-ink-3"> {Math.round(b.pct)}%</span>}
+          {compact && <span className="text-ink-3"> {wholePct(b.pct)}%</span>}
         </span>
       </div>
       <div className="mt-1.5">
@@ -39,7 +39,7 @@ export function BudgetMeter({ b, now = Date.now(), compact }: { b: BudgetState; 
       </div>
       {!compact && (
         <div className="num mt-1 flex justify-between text-[11.5px] text-ink-3">
-          <span className={tone}>{Math.round(b.pct)}% used{!b.hard && ' (soft)'}</span>
+          <span className={tone}>{wholePct(b.pct)}% used{!b.hard && ' (soft)'}</span>
           <span>resets in {until(b.resets_at, now)}</span>
         </div>
       )}

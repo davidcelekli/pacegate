@@ -31,3 +31,8 @@ export function formatTokens(n) {
 export function formatAmount(metric, value) {
   return metric === 'usd' ? formatUsd(value) : `${formatTokens(value)} tokens`;
 }
+
+/** A budget's `pct` as a whole number for texts. Rounded down below the limit, so it only says 100 once the limit is reached. */
+export function wholePct(pct) {
+  return pct < 100 ? Math.floor(pct) : Math.round(pct);
+}

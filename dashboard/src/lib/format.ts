@@ -28,6 +28,10 @@ export function tokens(n: number | null | undefined) {
   if (abs >= 1e3) return trim(v / 1e3) + 'k'
   return String(Math.round(v))
 }
+/** A budget's `pct` as a whole number. Rounded down below the limit, so it only says 100 once the limit is reached. */
+export function wholePct(pct: number) {
+  return pct < 100 ? Math.floor(pct) : Math.round(pct)
+}
 function trim(v: number) {
   return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1).replace(/\.0$/, '') : v.toFixed(2).replace(/\.?0+$/, '')
 }

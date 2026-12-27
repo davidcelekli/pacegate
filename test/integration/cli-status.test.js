@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { startApp, adminClient, tmp, runCli } from '../helpers.js';
+import { startApp, adminClient, tmp, runCli, usageRecord, postUsage } from '../helpers.js';
 import { runEnroll } from '../../src/cli/enroll.js';
 
-let app, admin, t, managed, bin, home, cfgPath;
+let app, admin, t, managed, bin, home, cfgPath, userId;
 const cacheDir = () => join(home, process.platform === 'darwin' ? 'Library/Caches/pacegate' : '.cache/pacegate');
 
 before(async () => {
@@ -17,7 +17,8 @@ before(async () => {
   home = join(t.dir, 'home');
   mkdirSync(home, { recursive: true });
   const u = await admin.post('/api/users', { name: 'Status' });
-  const code = await admin.post(`/api/users/${u.json.id}/enroll-codes`);
+  userId = u.json.id;
+  const code = await admin.post(`/api/users/${userId}/enroll-codes`);
   await runEnroll([app.url, code.json.code, '--yes', '--managed-dir', managed], { log: () => {} });
   bin = join(managed, 'pacegate', 'app', 'bin', 'pacegate.js');
   cfgPath = join(managed, 'pacegate', 'config.json');
@@ -60,4 +61,17 @@ test('status --json prints the cached state and exits 0 when the server is unrea
     assert.equal(r.code, 0);
     assert.deepEqual(JSON.parse(r.stdout), me);
   } finally { writeFileSync(cfgPath, JSON.stringify(orig)); }
+});
+
+test('status says 99% until the limit is reached', async () => {
+  const b = await admin.post('/api/budgets', { scope: 'user', subject_id: userId, metric: 'usd', period: 'month', limit: 1000 });
+  const percent = async () => / (\d+)%  /.exec((await runCli(bin, ['status'], { env: { HOME: home } })).stdout)?.[1];
+  const use = (input) => postUsage(app, readCfg().device_token, usageRecord({ input })); // Haiku: one token is one millionth of a dollar
+  try {
+    await use(500_000_000);
+    await use(499_990_000);
+    assert.equal(await percent(), '99');
+    await use(10_000);
+    assert.equal(await percent(), '100');
+  } finally { await admin.del(`/api/budgets/${b.json.id}`); }
 });

@@ -3,7 +3,7 @@ import {
   type AnchorHTMLAttributes, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
-import { ESTIMATED, initials } from '../lib/format'
+import { ESTIMATED, initials, wholePct } from '../lib/format'
 import type { BudgetLevel, UserState } from '../lib/types'
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -190,9 +190,9 @@ export function PaceBar({
       role="meter"
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.round(pct)}
+      aria-valuenow={wholePct(pct)}
       aria-label={label ?? 'Budget used'}
-      aria-valuetext={`${Math.round(pct)}% used${elapsed != null ? `, ${Math.round(elapsed * 100)}% of the period elapsed` : ''}`}
+      aria-valuetext={`${wholePct(pct)}% used${elapsed != null ? `, ${Math.round(elapsed * 100)}% of the period elapsed` : ''}`}
       style={{ height: h + 6 }}
     >
       <div className="absolute inset-x-0 overflow-hidden rounded-full bg-track" style={{ top: 3, height: h }}>

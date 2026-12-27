@@ -112,6 +112,23 @@ test('the "reached 100%" alert and a full ratio in /metrics come at the limit, o
   assert.ok(await ratio() >= 1);
 });
 
+test('texts say 99% until the limit is reached: prompt warning, status line and alert', async () => {
+  const soft = { ...USD, hard: false };
+  const texts = async (n) => {
+    const d = await enrolledUser(app, admin, { name: `Texts ${n}`, budget: soft });
+    await use(d, soft, n);
+    const r = await prompt(d);
+    const alert = (await admin.get(`/api/activity?user_id=${d.userId}&types=warn`)).json.items[0]?.message;
+    return [r.reason, r.statusline, alert].map((s) => /(\d+)%/.exec(s)?.[1]).join(' ');
+  };
+  const seen = {};
+  for (const n of [800, 846, 990, 995, 999.99, 1000, 1506]) seen[n] = await texts(n);
+  assert.deepEqual(seen, {
+    800: '80 80 80', 846: '84 84 84', 990: '99 99 99', 995: '99 99 99', 999.99: '99 99 99', 1000: '100 100 100',
+    1506: '151 151 100', // the one alert went out at $1,000
+  });
+});
+
 test('a stop alert already sent this window just below the limit is not repeated, but a budget change clears it', async () => {
   const d = await enrolledUser(app, admin, { budget: USD });
   const other = await enrolledUser(app, admin, { name: 'Other', budget: USD });
